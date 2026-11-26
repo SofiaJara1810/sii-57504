@@ -11,6 +11,7 @@
 #include <math.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <sys/mman.h>
 
 //////////////////////////////////////////////////////////////////////
 // Construction/Destruction
@@ -117,6 +118,18 @@ void CMundo::OnDraw()
 
 void CMundo::OnTimer(int value)
 {	
+	//actualizar los datos compartidos con el bot
+	pMemCompartida->esfera = esfera;
+	pMemCompartida->raqueta1 = jugador1;
+
+	//aplicar la accion que ha decidido el bot
+	if (pMemCompartida->accion == 1)
+		OnKeyboardDown('w', 0, 0); 
+	else if (pMemCompartida->accion == -1)
+		OnKeyboardDown('s', 0, 0);
+	else
+		jugador1.velocidad.y = 0;
+
 	jugador1.Mueve(0.025f);
 	jugador2.Mueve(0.025f);
 	esfera.Mueve(0.025f);
@@ -202,4 +215,12 @@ void CMundo::Init()
 	jugador2.g=0;
 	jugador2.x1=6;jugador2.y1=-1;
 	jugador2.x2=6;jugador2.y2=1;
+
+	fd = open("/tmp/FIFO", O_WRONLY);
+
+	int fdMem = open("/tmp/datosBot.txt", O_RDWR | O_CREAT | O_TRUNC, 0600);
+	ftruncate(fdMem, sizeof(DatosMemCompartida));
+	pMemCompartida = (DatosMemCompartida*) mmap(NULL, sizeof(DatosMemCompartida), PROT_READ | PROT_WRITE, MAP_SHARED, fdMem, 0);
+	close(fdMem);
+	pMemCompartida->accion = 0;
 }
